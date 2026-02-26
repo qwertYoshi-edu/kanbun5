@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢文句法ドリル（表記揺れ対応版）</title>
+<style>
+  body {
+    font-family: sans-serif;
+    background-color: #f4f6f8;
+    color: #333;
+    padding: 10px;
+    margin: 0;
+  }
+  .section {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 10px;
+    margin-bottom: 15px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .section h2 {
+    font-size: 14px;
+    margin: 0 0 4px 0;
+    color: #2c3e50;
+  }
+  .point {
+    font-size: 11px;
+    color: #666;
+    margin: 0 0 8px 0;
+  }
+  .items-container {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card {
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background-color: #fafafa;
+    transition: background-color 0.3s;
+  }
+  .card.correct {
+    background-color: #e8f5e9;
+    border-color: #a5d6a7;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .formula {
+    font-size: 13px;
+    font-weight: bold;
+    color: #c62828;
+  }
+  .kakikudashi {
+    font-size: 13px;
+    color: #1976d2;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 2px 4px;
+    border-radius: 2px;
+  }
+  .kakikudashi:hover {
+    background-color: #e3f2fd;
+  }
+  /* 正解後の書き下し文のスタイル */
+  .correct .kakikudashi {
+    cursor: default;
+    text-decoration: none;
+    color: #2e7d32;
+    font-weight: bold;
+  }
+  .correct .kakikudashi:hover {
+    background-color: transparent;
+  }
+  .input-box {
+    display: none;
+    font-size: 13px;
+    padding: 2px 4px;
+    border: 1px solid #999;
+    border-radius: 2px;
+    width: 200px;
+    max-width: 100%;
+  }
+  .input-box:focus {
+    outline: none;
+    border-color: #1976d2;
+  }
+  .check-mark {
+    display: none;
+    color: #2e7d32;
+    font-weight: bold;
+    font-size: 13px;
+  }
+  .translation {
+    font-size: 11px;
+    color: #555;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// 文法データの定義
+const grammarData = [
+  {
+    category: "否定系（単純な否定・禁止・不可能）",
+    point: "動作や状態の打ち消し、禁止、不可能を表します。",
+    items: [
+      { formula: "不A", kakikudashi: "A（せ）ず", translation: "Aしない" },
+      { formula: "弗A", kakikudashi: "A（せ）ず", translation: "Aしない（「不」より強い否定）" },
+      { formula: "非A", kakikudashi: "Aに非（あら）ず", translation: "Aではない" },
+      { formula: "無A", kakikudashi: "A無（な）し", translation: "Aがない" },
+      { formula: "莫A", kakikudashi: "A（する）莫（な）し", translation: "Aする者は誰もいない" },
+      { formula: "勿A", kakikudashi: "A（する）こと勿（なか）れ", translation: "Aしてはいけない" },
+      { formula: "毋A", kakikudashi: "A（する）こと毋（なか）れ", translation: "Aしてはいけない" },
+      { formula: "不可A", kakikudashi: "Aすべからず", translation: "Aしてはいけない、Aできない" },
+      { formula: "不能A", kakikudashi: "A（する）能（あた）はず", translation: "Aできない" },
+      { formula: "不得A", kakikudashi: "A（するを）得（え）ず", translation: "Aできない" }
+    ]
+  },
+  {
+    category: "否定系（部分否定・全体否定）",
+    point: "副詞と否定語の位置関係で部分否定と全体否定が変わります。",
+    items: [
+      { formula: "不必A", kakikudashi: "必（かなら）ずしもA（せ）ず", translation: "必ずしもAするとは限らない" },
+      { formula: "必不A", kakikudashi: "必（かなら）ずA（せ）ず", translation: "絶対にAしない" },
+      { formula: "不常A", kakikudashi: "常（つね）にはA（せ）ず", translation: "いつもAするとは限らない" },
+      { formula: "常不A", kakikudashi: "常（つね）にA（せ）ず", translation: "いつもAしない" }
+    ]
+  },
+  {
+    category: "否定系（二重否定）",
+    point: "否定を重ねて強い肯定などを表します。",
+    items: [
+      { formula: "無不A", kakikudashi: "A（せ）ざるは無（な）し", translation: "Aしないものはない（すべてAする）" },
+      { formula: "非不A", kakikudashi: "A（せ）ざるに非（あら）ず", translation: "Aしないわけではない" }
+    ]
+  },
+  {
+    category: "否定系（特殊な否定）",
+    point: "「まだ〜ない」などの特定の意味を持つ否定です。",
+    items: [
+      { formula: "未A", kakikudashi: "未（いま）だA（せ）ず", translation: "まだAしない" }
+    ]
+  },
+  {
+    category: "疑問系",
+    point: "疑問詞や文末助詞を用いて情報を尋ねる表現です。",
+    items: [
+      { formula: "何A", kakikudashi: "何（なに）をかA（する）", translation: "何をAするか" },
+      { formula: "誰A", kakikudashi: "誰（たれ）かA（する）", translation: "誰がAするか" },
+      { formula: "孰A", kakikudashi: "孰（いづ）れかA（する）", translation: "どちらがAするか" },
+      { formula: "安A", kakikudashi: "安（いづ）くにかA（する）", translation: "どこでAするか" },
+      { formula: "何以A", kakikudashi: "何（なに）を以（もつ）てかA（する）", translation: "どうしてAするか、何を用いてAするか" },
+      { formula: "A乎", kakikudashi: "A（する）や、A（する）か", translation: "Aするか" }
+    ]
+  },
+  {
+    category: "反語系",
+    point: "疑問の形をとりながら「〜だろうか、いや〜ない」と逆の意味を強く主張する表現です。",
+    items: [
+      { formula: "何A", kakikudashi: "何（なに）ぞA（せん）", translation: "どうしてAしようか、いやAしない" },
+      { formula: "誰A", kakikudashi: "誰（たれ）かA（せん）", translation: "誰がAしようか、いや誰もAしない" },
+      { formula: "安A", kakikudashi: "安（いづ）くんぞA（せん）", translation: "どうしてAしようか、いやAしない" },
+      { formula: "豈A乎", kakikudashi: "豈（あに）A（せん）や", translation: "どうしてAしようか、いやAしない" },
+      { formula: "獨A乎", kakikudashi: "独（ひと）りA（せん）や", translation: "どうしてAしようか、いやAしない" },
+      { formula: "敢不A乎", kakikudashi: "敢（あへ）てA（せ）ざらんや", translation: "どうしてAしないでおられようか、いや必ずAする" }
+    ]
+  },
+  {
+    category: "詠嘆系",
+    point: "「なんと〜なことよ」と強い感動や嘆きを表します。",
+    items: [
+      { formula: "何其A也", kakikudashi: "何（なん）ぞ其（そ）れA（なる）や", translation: "なんとまあAなことよ" },
+      { formula: "不亦A乎", kakikudashi: "亦（また）A（なら）ずや", translation: "なんとAではないか" },
+      { formula: "豈不A乎", kakikudashi: "豈（あに）A（なら）ずや", translation: "なんとAではないか" },
+      { formula: "A哉", kakikudashi: "A（なる）かな", translation: "Aであるなあ" }
+    ]
+  },
+  {
+    category: "願望系",
+    point: "話し手の「〜したい」「〜してほしい」という希望や要求を表します。",
+    items: [
+      { formula: "欲A", kakikudashi: "A（せ）んと欲（ほつ）す", translation: "Aしたい、Aしようとする" },
+      { formula: "願A", kakikudashi: "願（ねが）はくはA（せよ）", translation: "どうかAしてほしい、Aさせてください" },
+      { formula: "請A", kakikudashi: "請（こ）ふA（せん）", translation: "どうかAさせてください" },
+      { formula: "冀A", kakikudashi: "冀（こひねが）はくはA（せよ）", translation: "どうかAしてほしい" }
+    ]
+  },
+  {
+    category: "受身系",
+    point: "助字を用い、「〜される」という受け身の動作を表します。",
+    items: [
+      { formula: "見A於B", kakikudashi: "BにA（ら）る", translation: "BにAされる" },
+      { formula: "被A", kakikudashi: "A（ら）る", translation: "Aされる" },
+      { formula: "為B所A", kakikudashi: "BのA（する）所（ところ）と為（な）る", translation: "BにAされる" }
+    ]
+  },
+  {
+    category: "使役系",
+    point: "他者に「〜させる」という動作を表します。",
+    items: [
+      { formula: "使A B", kakikudashi: "AをしてB（せ）しむ", translation: "AにBさせる" },
+      { formula: "令A B", kakikudashi: "AをしてB（せ）しむ", translation: "AにBさせる" },
+      { formula: "教A B", kakikudashi: "AをしてB（せ）しむ", translation: "AにBさせる" },
+      { formula: "遣A B", kakikudashi: "AをしてB（せ）しむ", translation: "AにBさせる" }
+    ]
+  },
+  {
+    category: "仮定系",
+    point: "「もし〜ならば」と条件を示します。",
+    items: [
+      { formula: "如A、則B", kakikudashi: "如（も）しA（せ）ば、則（すなは）ちB", translation: "もしAならば、Bだ" },
+      { formula: "若A、則B", kakikudashi: "若（も）しA（せ）ば、則（すなは）ちB", translation: "もしAならば、Bだ" },
+      { formula: "苟A、則B", kakikudashi: "苟（いやし）くもA（せ）ば、則（すなは）ちB", translation: "かりにAならば、Bだ" },
+      { formula: "縦A、B", kakikudashi: "縦（たと）ひA（す）とも、B", translation: "たとえAだとしても、B" },
+      { formula: "雖A、B", kakikudashi: "A（す）と雖（いへど）も、B", translation: "Aではあるが（Aだとしても）、B" }
+    ]
+  },
+  {
+    category: "限定系・累加系",
+    point: "限定系は範囲を絞り、累加系は情報を付け加えます。",
+    items: [
+      { formula: "唯A", kakikudashi: "唯（た）だA（のみ）", translation: "ただAだけだ" },
+      { formula: "獨A", kakikudashi: "独（ひと）りA（のみ）", translation: "ただAだけだ" },
+      { formula: "但A", kakikudashi: "但（た）だA（のみ）", translation: "ただAだけだ" },
+      { formula: "非獨A、B", kakikudashi: "独（ひと）りA（のみ）に非（あら）ず、B", translation: "ただAだけでなく、Bも" },
+      { formula: "非唯A、B", kakikudashi: "唯（た）だA（のみ）に非（あら）ず、B", translation: "ただAだけでなく、Bも" }
+    ]
+  },
+  {
+    category: "比較系・比況系",
+    point: "比較系は優劣を示し、比況系は「まるで〜のようだ」と例えを示します。",
+    items: [
+      { formula: "A於B", kakikudashi: "AはBよりも（形容詞）", translation: "AはBよりも〜だ" },
+      { formula: "不如A", kakikudashi: "Aに如（し）かず", translation: "Aには及ばない、Aの方が良い" },
+      { formula: "莫若A", kakikudashi: "Aに若（し）くは莫（な）し", translation: "Aに及ぶものはない、Aが一番良い" },
+      { formula: "如A", kakikudashi: "Aの如（ごと）し", translation: "Aのようである" },
+      { formula: "若A", kakikudashi: "Aの若（ごと）し", translation: "Aのようである" },
+      { formula: "猶A", kakikudashi: "猶（な）ほAの如（ごと）し", translation: "ちょうどAのようである" }
+    ]
+  },
+  {
+    category: "選択系",
+    point: "複数の選択肢から選ぶ表現です。",
+    items: [
+      { formula: "A乎、B乎", kakikudashi: "A（する）か、B（する）か", translation: "Aするか、それともBするか" },
+      { formula: "与其A、寧B", kakikudashi: "其（そ）のA（せん）よりは、寧（むし）ろB（せよ）", translation: "Aするくらいなら、いっそBせよ" },
+      { formula: "寧A、無B", kakikudashi: "寧（むし）ろA（す）とも、B（する）こと無（なか）れ", translation: "いっそAしても、Bしてはいけない" }
+    ]
+  },
+  {
+    category: "抑揚系・修辞法",
+    point: "抑揚系は程度を強調し、修辞法は特有の言い回しを作ります。",
+    items: [
+      { formula: "A且C、況B乎", kakikudashi: "A（す）ら且（か）つC、況（いは）んやBをや", translation: "AでさえCなのだ、ましてBはなおさらCだ" },
+      { formula: "A猶C、況B乎", kakikudashi: "A（す）ら猶（な）ほC、況（いは）んやBをや", translation: "AでさえCなのだ、ましてBはなおさらCだ" },
+      { formula: "所為A", kakikudashi: "A（する）所以（ゆゑん）", translation: "Aする理由、Aするための方法" },
+      { formula: "以為A", kakikudashi: "以（もつ）てAと為（な）す", translation: "Aだと思う、Aとする" }
+    ]
+  }
+];
+
+// 正解文字列から、()の中身を省略可能にする正規表現を作成する関数
+function buildRegex(answer) {
+  let s = answer.normalize("NFKC").toLowerCase();
+  // 全角カッコを半角カッコに変換し、句読点や空白を除去
+  s = s.replace(/（/g, '(').replace(/）/g, ')');
+  s = s.replace(/[、,\s]/g, '');
+  
+  // (xxx) を (?:xxx)? に変換して、カッコ内の文字を省略可能にする
+  s = s.replace(/\(([^)]+)\)/g, '(?:$1)?');
+  
+  // 前方一致・後方一致で完全マッチを要求
+  return new RegExp('^' + s + '$');
+}
+
+// ユーザー入力の正規化（入力したカッコ自体を無視するため削除）
+function normalizeUserInput(input) {
+  let s = input.normalize("NFKC").toLowerCase();
+  s = s.replace(/[（）()、,\s]/g, '');
+  return s;
+}
+
+// 正誤判定処理
+function checkAnswer(input, answer) {
+  if (!input) return false;
+  const regex = buildRegex(answer);
+  const normalizedInput = normalizeUserInput(input);
+  return regex.test(normalizedInput);
+}
+
+// クリック時の処理（入力モードへの切り替え）
+function handleClick(e) {
+  const card = e.target.closest('.card');
+  // 既に正解済みの場合は何もしない
+  if (card.classList.contains('correct')) return;
+
+  const kakikudashiEl = e.target;
+  const formulaEl = card.querySelector('.formula');
+  const inputEl = card.querySelector('.input-box');
+  
+  kakikudashiEl.style.display = 'none';
+  formulaEl.style.display = 'none';
+  inputEl.style.display = 'block';
+  inputEl.focus();
+}
+
+// 入力時の処理（正解のリアルタイム判定）
+function handleInput(e) {
+  const inputEl = e.target;
+  const card = inputEl.closest('.card');
+  const correctAnswer = inputEl.dataset.answer;
+  
+  if (checkAnswer(inputEl.value, correctAnswer)) {
+    card.classList.add('correct');
+    const checkEl = card.querySelector('.check-mark');
+    checkEl.style.display = 'inline';
+    
+    // セクションの一番下に移動
+    const container = card.closest('.items-container');
+    container.appendChild(card);
+    
+    // フォーカスを意図的に外すことで、直後に handleBlur を発火させ非表示を解除する
+    inputEl.blur();
+  }
+}
+
+// フォーカスが外れたときの処理（非表示の解除）
+function handleBlur(e) {
+  const inputEl = e.target;
+  const card = inputEl.closest('.card');
+  const formulaEl = card.querySelector('.formula');
+  const kakikudashiEl = card.querySelector('.kakikudashi');
+  
+  // 入力ボックスを隠し、一般形と書き下し文を再表示
+  inputEl.style.display = 'none';
+  formulaEl.style.display = '';
+  kakikudashiEl.style.display = '';
+  
+  // 次回入力時のために入力内容をクリア
+  inputEl.value = '';
+}
+
+// 画面の初期描画
+function init() {
+  const app = document.getElementById('app');
+  
+  grammarData.forEach(sectionData => {
+    const sectionEl = document.createElement('div');
+    sectionEl.className = 'section';
+    
+    const h2 = document.createElement('h2');
+    h2.textContent = sectionData.category;
+    sectionEl.appendChild(h2);
+    
+    const p = document.createElement('p');
+    p.className = 'point';
+    p.textContent = sectionData.point;
+    sectionEl.appendChild(p);
+    
+    const container = document.createElement('div');
+    container.className = 'items-container';
+    
+    sectionData.items.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      
+      const topRow = document.createElement('div');
+      topRow.className = 'top-row';
+      
+      const formulaEl = document.createElement('span');
+      formulaEl.className = 'formula';
+      formulaEl.textContent = item.formula;
+      
+      const kakikudashiEl = document.createElement('span');
+      kakikudashiEl.className = 'kakikudashi';
+      kakikudashiEl.textContent = item.kakikudashi;
+      kakikudashiEl.addEventListener('click', handleClick);
+      
+      const inputEl = document.createElement('input');
+      inputEl.type = 'text';
+      inputEl.className = 'input-box';
+      inputEl.dataset.answer = item.kakikudashi;
+      inputEl.placeholder = "書き下し文を入力";
+      
+      // イベントリスナーの追加
+      inputEl.addEventListener('input', handleInput);
+      inputEl.addEventListener('blur', handleBlur);
+      
+      const checkEl = document.createElement('span');
+      checkEl.className = 'check-mark';
+      checkEl.textContent = '✔';
+      
+      topRow.appendChild(formulaEl);
+      topRow.appendChild(kakikudashiEl);
+      topRow.appendChild(inputEl);
+      topRow.appendChild(checkEl);
+      
+      const translationEl = document.createElement('div');
+      translationEl.className = 'translation';
+      translationEl.textContent = item.translation;
+      
+      card.appendChild(topRow);
+      card.appendChild(translationEl);
+      
+      container.appendChild(card);
+    });
+    
+    sectionEl.appendChild(container);
+    app.appendChild(sectionEl);
+  });
+}
+
+// DOM読み込み完了後に実行
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
